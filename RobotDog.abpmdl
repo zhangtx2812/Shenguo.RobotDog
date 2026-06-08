@@ -1,0 +1,117 @@
+{
+  "template": "app",
+  "imports": {
+    "Volo.Abp.LeptonXLiteTheme": {
+      "version": "5.4.1",
+      "isInstalled": true,
+      "creationTime": "06/08/2026 11:01:27 +00:00"
+    },
+    "Volo.Abp.Account": {
+      "version": "10.4.1",
+      "isInstalled": true,
+      "creationTime": "06/08/2026 11:01:27 +00:00"
+    },
+    "Volo.Abp.OpenIddict": {
+      "version": "10.4.1",
+      "isInstalled": true,
+      "creationTime": "06/08/2026 11:01:27 +00:00"
+    },
+    "Volo.Abp.Identity": {
+      "version": "10.4.1",
+      "isInstalled": true,
+      "creationTime": "06/08/2026 11:01:27 +00:00"
+    },
+    "Volo.Abp.TenantManagement": {
+      "version": "10.4.1",
+      "isInstalled": true,
+      "creationTime": "06/08/2026 11:01:27 +00:00"
+    },
+    "Volo.Abp.SettingManagement": {
+      "version": "10.4.1",
+      "isInstalled": true,
+      "creationTime": "06/08/2026 11:01:27 +00:00"
+    },
+    "Volo.Abp.PermissionManagement": {
+      "version": "10.4.1",
+      "isInstalled": true,
+      "creationTime": "06/08/2026 11:01:27 +00:00"
+    },
+    "Volo.Abp.FeatureManagement": {
+      "version": "10.4.1",
+      "isInstalled": true,
+      "creationTime": "06/08/2026 11:01:27 +00:00"
+    }
+  },
+  "folders": {
+    "items": {
+      "src": {},
+      "test": {}
+    }
+  },
+  "packages": {
+    "RobotDog.Application": {
+      "path": "src/RobotDog.Application/RobotDog.Application.abppkg",
+      "folder": "src"
+    },
+    "RobotDog.Application.Tests": {
+      "path": "test/RobotDog.Application.Tests/RobotDog.Application.Tests.abppkg",
+      "folder": "test"
+    },
+    "RobotDog.Domain.Shared": {
+      "path": "src/RobotDog.Domain.Shared/RobotDog.Domain.Shared.abppkg",
+      "folder": "src"
+    },
+    "RobotDog.Application.Contracts": {
+      "path": "src/RobotDog.Application.Contracts/RobotDog.Application.Contracts.abppkg",
+      "folder": "src"
+    },
+    "RobotDog.HttpApi": {
+      "path": "src/RobotDog.HttpApi/RobotDog.HttpApi.abppkg",
+      "folder": "src"
+    },
+    "RobotDog.HttpApi.Client": {
+      "path": "src/RobotDog.HttpApi.Client/RobotDog.HttpApi.Client.abppkg",
+      "folder": "src"
+    },
+    "RobotDog.EntityFrameworkCore.Tests": {
+      "path": "test/RobotDog.EntityFrameworkCore.Tests/RobotDog.EntityFrameworkCore.Tests.abppkg",
+      "folder": "test"
+    },
+    "RobotDog.EntityFrameworkCore": {
+      "path": "src/RobotDog.EntityFrameworkCore/RobotDog.EntityFrameworkCore.abppkg",
+      "folder": "src"
+    },
+    "RobotDog.TestBase": {
+      "path": "test/RobotDog.TestBase/RobotDog.TestBase.abppkg",
+      "folder": "test"
+    },
+    "RobotDog.Domain.Tests": {
+      "path": "test/RobotDog.Domain.Tests/RobotDog.Domain.Tests.abppkg",
+      "folder": "test"
+    },
+    "RobotDog.HttpApi.Client.ConsoleTestApp": {
+      "path": "test/RobotDog.HttpApi.Client.ConsoleTestApp/RobotDog.HttpApi.Client.ConsoleTestApp.abppkg",
+      "folder": "test"
+    },
+    "RobotDog.DbMigrator": {
+      "path": "src/RobotDog.DbMigrator/RobotDog.DbMigrator.abppkg",
+      "folder": "src"
+    },
+    "RobotDog.HttpApi.Host": {
+      "path": "src/RobotDog.HttpApi.Host/RobotDog.HttpApi.Host.abppkg",
+      "folder": "src"
+    },
+    "RobotDog.Blazor": {
+      "path": "src/RobotDog.Blazor/RobotDog.Blazor.abppkg",
+      "folder": "src"
+    },
+    "RobotDog.Blazor.Client": {
+      "path": "src/RobotDog.Blazor.Client/RobotDog.Blazor.Client.abppkg",
+      "folder": "src"
+    },
+    "RobotDog.Domain": {
+      "path": "src/RobotDog.Domain/RobotDog.Domain.abppkg",
+      "folder": "src"
+    }
+  }
+}

@@ -1,0 +1,170 @@
+﻿@page "/"
+@inherits RobotDogComponentBase
+@inject IRobotDeviceAppService DeviceAppService
+@using Volo.Abp.AspNetCore.Components.Web.Theming.Layout
+@inject PageLayout PageLayout
+@{
+    PageLayout.Title = L["Menu:Home"];
+    PageLayout.ShowToolbar = false;
+}
+
+<div class="home-dashboard">
+    <Card Class="home-hero mb-4">
+        <CardBody>
+            <Row Class="align-items-center">
+                <Column ColumnSize="ColumnSize.Is8.OnDesktop.Is12.OnMobile">
+                    <h2 class="mb-2">
+                        <i class="fas fa-robot me-2 text-primary"></i>@L["AppName"]
+                    </h2>
+                    <p class="text-muted mb-3 lead">@L["LongWelcomeMessage"]</p>
+                    @if (!CurrentUser.IsAuthenticated)
+                    {
+                        <Alert Color="Color.Info" Visible Class="mb-3">
+                            <AlertDescription>@L["Home:LoginHint"]</AlertDescription>
+                        </Alert>
+                        <a href="/authentication/login" class="btn btn-primary">
+                            <i class="fa-solid fa-right-to-bracket me-1"></i>@L["Login"]
+                        </a>
+                    }
+                </Column>
+                <Column ColumnSize="ColumnSize.Is4.OnDesktop.Is12.OnMobile" Class="text-md-end text-center">
+                    <div class="home-hero-icon">
+                        <i class="fas fa-video"></i>
+                    </div>
+                </Column>
+            </Row>
+        </CardBody>
+    </Card>
+
+    @if (CurrentUser.IsAuthenticated)
+    {
+        <Row Class="mb-4 g-3">
+            <Column ColumnSize="ColumnSize.Is4.OnDesktop.Is12.OnMobile">
+                <Card Class="home-stat-card h-100">
+                    <CardBody>
+                        <div class="home-stat-value">@Devices.Count</div>
+                        <div class="home-stat-label">@L["Home:TotalDevices"]</div>
+                    </CardBody>
+                </Card>
+            </Column>
+            <Column ColumnSize="ColumnSize.Is4.OnDesktop.Is12.OnMobile">
+                <Card Class="home-stat-card h-100">
+                    <CardBody>
+                        <div class="home-stat-value">@BuiltInCount</div>
+                        <div class="home-stat-label">@L["Home:BuiltInDevices"]</div>
+                    </CardBody>
+                </Card>
+            </Column>
+            <Column ColumnSize="ColumnSize.Is4.OnDesktop.Is12.OnMobile">
+                <Card Class="home-stat-card h-100">
+                    <CardBody>
+                        <div class="home-stat-label mb-2">@L["Home:FeaturesTitle"]</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            @if (CanViewDevices)
+                            {
+                                <a href="/monitoring" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-video me-1"></i>@L["Menu:Monitoring"]
+                                </a>
+                                <a href="/devices" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-robot me-1"></i>@L["Menu:Devices"]
+                                </a>
+                            }
+                            @if (CanStreamPush)
+                            {
+                                <a href="/stream-push" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-satellite-dish me-1"></i>@L["Menu:StreamPush"]
+                                </a>
+                            }
+                        </div>
+                    </CardBody>
+                </Card>
+            </Column>
+        </Row>
+
+        @if (CanViewDevices)
+        {
+            <Card>
+                <CardHeader>
+                    <Row Class="justify-content-between align-items-center">
+                        <Column ColumnSize="ColumnSize.IsAuto">
+                            <CardTitle>@L["Home:DeviceOverview"]</CardTitle>
+                        </Column>
+                        <Column ColumnSize="ColumnSize.IsAuto">
+                            <a href="/devices" class="btn btn-sm btn-link">@L["Home:ManageDevices"]</a>
+                        </Column>
+                    </Row>
+                </CardHeader>
+                <CardBody>
+                    @if (Devices.Count == 0)
+                    {
+                        <Alert Color="Color.Warning" Visible>
+                            <AlertDescription>@L["Home:NoDevices"]</AlertDescription>
+                        </Alert>
+                    }
+                    else
+                    {
+                        <Row Class="g-3">
+                            @foreach (var device in Devices)
+                            {
+                                <Column ColumnSize="ColumnSize.Is6.OnDesktop.Is12.OnMobile">
+                                    <Card Class="home-device-card h-100">
+                                        <div class="home-device-preview">
+                                            <i class="fas fa-video fa-2x"></i>
+                                            @if (device.IsBuiltIn)
+                                            {
+                                                <Badge Color="Color.Secondary" Class="home-device-badge">@L["Device:BuiltIn"]</Badge>
+                                            }
+                                        </div>
+                                        <CardBody>
+                                            <h5 class="mb-1">@device.Name</h5>
+                                            <p class="text-muted mb-2">@device.Brand</p>
+                                            <div class="mb-2">
+                                                <small class="text-muted">@L["Home:RtspLabel"]</small>
+                                                <div><code class="small">@device.RtspUrl</code></div>
+                                            </div>
+                                            @if (!string.IsNullOrWhiteSpace(device.WifiInfo))
+                                            {
+                                                <div class="mb-3">
+                                                    <small class="text-muted">@L["Monitoring:WifiInfo"]</small>
+                                                    <div class="small">@device.WifiInfo</div>
+                                                </div>
+                                            }
+                                            <a href="/monitoring" class="btn btn-sm btn-primary">
+                                                <i class="fas fa-play me-1"></i>@L["Home:ViewMonitoring"]
+                                            </a>
+                                        </CardBody>
+                                    </Card>
+                                </Column>
+                            }
+                        </Row>
+                    }
+                </CardBody>
+            </Card>
+        }
+    }
+</div>
+
+@code {
+    private List<RobotDeviceDto> Devices { get; set; } = [];
+    private bool CanViewDevices { get; set; }
+    private bool CanStreamPush { get; set; }
+
+    private int BuiltInCount => Devices.Count(d => d.IsBuiltIn);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!CurrentUser.IsAuthenticated)
+        {
+            return;
+        }
+
+        CanViewDevices = await AuthorizationService.IsGrantedAsync(RobotDogPermissions.Devices.Default);
+        CanStreamPush = await AuthorizationService.IsGrantedAsync(RobotDogPermissions.StreamPush.Default);
+
+        if (CanViewDevices)
+        {
+            var result = await DeviceAppService.GetListAsync(new GetRobotDeviceListInput { MaxResultCount = 100 });
+            Devices = result.Items.ToList();
+        }
+    }
+}

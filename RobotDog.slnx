@@ -1,0 +1,25 @@
+<Solution>
+    <Configurations>
+        <Platform Name="Any CPU" />
+    </Configurations>
+    <Folder Name="/src/">
+        <Project Path="src/RobotDog.Domain/RobotDog.Domain.csproj" />
+        <Project Path="src/RobotDog.Application/RobotDog.Application.csproj" />
+        <Project Path="src/RobotDog.EntityFrameworkCore/RobotDog.EntityFrameworkCore.csproj" />
+        <Project Path="src/RobotDog.Domain.Shared/RobotDog.Domain.Shared.csproj" />
+        <Project Path="src/RobotDog.Application.Contracts/RobotDog.Application.Contracts.csproj" />
+        <Project Path="src/RobotDog.HttpApi/RobotDog.HttpApi.csproj" />
+        <Project Path="src/RobotDog.HttpApi.Client/RobotDog.HttpApi.Client.csproj" />
+        <Project Path="src/RobotDog.HttpApi.Host/RobotDog.HttpApi.Host.csproj" />
+        <Project Path="src/RobotDog.DbMigrator/RobotDog.DbMigrator.csproj" />
+        <Project Path="src/RobotDog.Blazor/RobotDog.Blazor.csproj" />
+        <Project Path="src/RobotDog.Blazor.Client/RobotDog.Blazor.Client.csproj" />
+    </Folder>
+    <Folder Name="/test/">
+        <Project Path="test/RobotDog.Application.Tests/RobotDog.Application.Tests.csproj" />
+        <Project Path="test/RobotDog.EntityFrameworkCore.Tests/RobotDog.EntityFrameworkCore.Tests.csproj" />
+        <Project Path="test/RobotDog.TestBase/RobotDog.TestBase.csproj" />
+        <Project Path="test/RobotDog.Domain.Tests/RobotDog.Domain.Tests.csproj" />
+        <Project Path="test/RobotDog.HttpApi.Client.ConsoleTestApp/RobotDog.HttpApi.Client.ConsoleTestApp.csproj" />
+    </Folder>
+</Solution>

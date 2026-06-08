@@ -1,0 +1,168 @@
+@page "/stream-push"
+@attribute [Authorize(RobotDogPermissions.StreamPush.Default)]
+@inherits RobotDogComponentBase
+@inject IStreamPushAppService StreamPushAppService
+@inject IRobotDeviceAppService DeviceAppService
+@using Volo.Abp.AspNetCore.Components.Web.Theming.Layout
+@inject PageLayout PageLayout
+@implements IDisposable
+
+@{
+    PageLayout.Title = L["Menu:StreamPush"];
+}
+
+<Row>
+    <Column ColumnSize="ColumnSize.Is5.OnDesktop.Is12.OnMobile">
+        <Card>
+            <CardHeader><CardTitle>@L["StreamPush:Config"]</CardTitle></CardHeader>
+            <CardBody>
+                <Field>
+                    <FieldLabel>@L["StreamPush:CloudIp"]</FieldLabel>
+                    <TextInput @bind-Value="Input.CloudIp" Placeholder="YOUR_SERVER_IP" />
+                </Field>
+                <Field>
+                    <FieldLabel>@L["StreamPush:RtmpPort"]</FieldLabel>
+                    <TextInput @bind-Value="Input.RtmpPort" />
+                </Field>
+                <Field>
+                    <FieldLabel>@L["StreamPush:StreamKey"]</FieldLabel>
+                    <TextInput @bind-Value="Input.StreamKey" />
+                </Field>
+                <Field>
+                    <FieldLabel>@L["StreamPush:SourceRtsp"]</FieldLabel>
+                    <Select TValue="Guid?" Value="@SelectedDeviceId" ValueChanged="OnDeviceChanged">
+                        <SelectItem TValue="Guid?" Value="@((Guid?)null)">@L["StreamPush:CustomRtsp"]</SelectItem>
+                        @foreach (var device in Devices)
+                        {
+                            <SelectItem TValue="Guid?" Value="@device.Id">@device.Name</SelectItem>
+                        }
+                    </Select>
+                    <TextInput Class="mt-2" @bind-Value="Input.RtspUrl" />
+                </Field>
+
+                <div class="d-flex gap-2 mt-3">
+                    @if (CanStart)
+                    {
+                        <Button Color="Color.Success" Disabled="Status.IsPushing" Clicked="StartPushAsync">
+                            <Icon Name="IconName.Play" /> @L["StreamPush:Start"]
+                        </Button>
+                    }
+                    @if (CanStop)
+                    {
+                        <Button Color="Color.Danger" Disabled="!Status.IsPushing" Clicked="StopPushAsync">
+                            <Icon Name="IconName.Stop" /> @L["StreamPush:Stop"]
+                        </Button>
+                    }
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(Status.ViewUrl))
+                {
+                    <Alert Color="Color.Info" Class="mt-3" Visible>
+                        <AlertMessage>@L["StreamPush:ViewUrl"]</AlertMessage>
+                        <AlertDescription>
+                            <a href="@Status.ViewUrl" target="_blank">@Status.ViewUrl</a>
+                        </AlertDescription>
+                    </Alert>
+                }
+            </CardBody>
+        </Card>
+    </Column>
+    <Column ColumnSize="ColumnSize.Is7.OnDesktop.Is12.OnMobile">
+        <Card>
+            <CardHeader>
+                <CardTitle>
+                    @L["StreamPush:Logs"]
+                    @if (Status.IsPushing)
+                    {
+                        <Badge Color="Color.Success" Class="ms-2">@L["StreamPush:Running"]</Badge>
+                    }
+                </CardTitle>
+            </CardHeader>
+            <CardBody>
+                <pre class="bg-dark text-light p-3 rounded" style="min-height: 320px; max-height: 480px; overflow: auto;">@string.Join("\n", Status.Logs)</pre>
+            </CardBody>
+        </Card>
+    </Column>
+</Row>
+
+@code {
+    private StartStreamPushInput Input { get; set; } = new() { RtmpPort = "1935", StreamKey = "robotdog" };
+    private StreamPushStatusDto Status { get; set; } = new();
+    private List<RobotDeviceDto> Devices { get; set; } = [];
+    private Guid? SelectedDeviceId { get; set; }
+    private System.Threading.Timer? _pollTimer;
+    private bool CanStart { get; set; }
+    private bool CanStop { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        CanStart = await AuthorizationService.IsGrantedAsync(RobotDogPermissions.StreamPush.Start);
+        CanStop = await AuthorizationService.IsGrantedAsync(RobotDogPermissions.StreamPush.Stop);
+
+        var result = await DeviceAppService.GetListAsync(new GetRobotDeviceListInput { MaxResultCount = 100 });
+        Devices = result.Items.ToList();
+        if (Devices.Count > 0)
+        {
+            SelectedDeviceId = Devices[0].Id;
+            Input.RtspUrl = Devices[0].RtspUrl;
+        }
+
+        await RefreshStatusAsync();
+        _pollTimer = new System.Threading.Timer(async _ => await PollStatusAsync(), null, 2000, 2000);
+    }
+
+    private Task OnDeviceChanged(Guid? deviceId)
+    {
+        SelectedDeviceId = deviceId;
+        var device = Devices.FirstOrDefault(d => d.Id == deviceId);
+        if (device is not null)
+        {
+            Input.RtspUrl = device.RtspUrl;
+        }
+        return Task.CompletedTask;
+    }
+
+    private async Task StartPushAsync()
+    {
+        try
+        {
+            Status = await StreamPushAppService.StartAsync(Input);
+            await Notify.Success(L["StreamPush:Started"]);
+        }
+        catch (Exception ex)
+        {
+            await HandleErrorAsync(ex);
+        }
+    }
+
+    private async Task StopPushAsync()
+    {
+        await StreamPushAppService.StopAsync();
+        await RefreshStatusAsync();
+        await Notify.Info(L["StreamPush:Stopped"]);
+    }
+
+    private async Task RefreshStatusAsync()
+    {
+        Status = await StreamPushAppService.GetStatusAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task PollStatusAsync()
+    {
+        try
+        {
+            Status = await StreamPushAppService.GetStatusAsync();
+            await InvokeAsync(StateHasChanged);
+        }
+        catch
+        {
+            // polling errors are ignored
+        }
+    }
+
+    public void Dispose()
+    {
+        _pollTimer?.Dispose();
+    }
+}

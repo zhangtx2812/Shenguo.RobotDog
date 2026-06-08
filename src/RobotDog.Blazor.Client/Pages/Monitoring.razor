@@ -1,0 +1,70 @@
+@page "/monitoring"
+@attribute [Authorize(RobotDogPermissions.Devices.Default)]
+@inherits RobotDogComponentBase
+@inject IRobotDeviceAppService DeviceAppService
+@using Volo.Abp.AspNetCore.Components.Web.Theming.Layout
+@inject PageLayout PageLayout
+
+@{
+    PageLayout.Title = L["Menu:Monitoring"];
+}
+
+<Card>
+    <CardHeader>
+        <CardTitle>@L["Monitoring:Title"]</CardTitle>
+    </CardHeader>
+    <CardBody>
+        <Row>
+            <Column ColumnSize="ColumnSize.Is4.OnDesktop.Is12.OnMobile">
+                <Field>
+                    <FieldLabel>@L["Device:Name"]</FieldLabel>
+                    <Select TValue="Guid?" @bind-Value="@SelectedDeviceId">
+                        <SelectItem TValue="Guid?" Value="@((Guid?)null)">@L["Monitoring:SelectDevice"]</SelectItem>
+                        @foreach (var device in Devices)
+                        {
+                            <SelectItem TValue="Guid?" Value="@device.Id">@device.Name</SelectItem>
+                        }
+                    </Select>
+                </Field>
+            </Column>
+            <Column ColumnSize="ColumnSize.Is8.OnDesktop.Is12.OnMobile">
+                <Field>
+                    <FieldLabel>RTSP</FieldLabel>
+                    <TextInput ReadOnly Value="@(SelectedDevice?.RtspUrl ?? "")" />
+                </Field>
+            </Column>
+        </Row>
+
+        @if (SelectedDevice is not null)
+        {
+            <Alert Color="Color.Info" Visible>
+                <AlertMessage>@L["Monitoring:WifiInfo"]</AlertMessage>
+                <AlertDescription>@SelectedDevice.WifiInfo</AlertDescription>
+            </Alert>
+
+            <div class="ratio ratio-16x9 bg-dark rounded mt-3 d-flex align-items-center justify-content-center text-white-50">
+                <div class="text-center p-4">
+                    <i class="fas fa-video fa-3x mb-3"></i>
+                    <p>@L["Monitoring:BrowserNote"]</p>
+                    <a href="/stream-push" class="btn btn-outline-light me-2">@L["Menu:StreamPush"]</a>
+                </div>
+            </div>
+        }
+    </CardBody>
+</Card>
+
+@code {
+    private List<RobotDeviceDto> Devices { get; set; } = [];
+    private Guid? SelectedDeviceId { get; set; }
+    private RobotDeviceDto? SelectedDevice => Devices.FirstOrDefault(d => d.Id == SelectedDeviceId);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await DeviceAppService.GetListAsync(new GetRobotDeviceListInput { MaxResultCount = 100 });
+        Devices = result.Items.ToList();
+        if (Devices.Count > 0)
+        {
+            SelectedDeviceId = Devices[0].Id;
+        }
+    }
+}

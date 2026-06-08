@@ -1,0 +1,182 @@
+@page "/devices"
+@attribute [Authorize(RobotDogPermissions.Devices.Default)]
+@inherits RobotDogComponentBase
+@inject IRobotDeviceAppService DeviceAppService
+@using Volo.Abp.AspNetCore.Components.Web.Theming.Layout
+@inject PageLayout PageLayout
+
+@{
+    PageLayout.Title = L["Menu:Devices"];
+}
+
+<Card>
+    <CardHeader>
+        <Row Class="justify-content-between align-items-center">
+            <Column ColumnSize="ColumnSize.IsAuto">
+                <CardTitle>@L["Menu:Devices"]</CardTitle>
+            </Column>
+            <Column ColumnSize="ColumnSize.IsAuto">
+                @if (HasCreatePermission)
+                {
+                    <Button Color="Color.Primary" Clicked="OpenCreateModal">
+                        <Icon Name="IconName.Add" /> @L["Devices:New"]
+                    </Button>
+                }
+            </Column>
+        </Row>
+    </CardHeader>
+    <CardBody>
+        <Table Hoverable Responsive>
+            <TableHeader>
+                <TableRow>
+                    <TableHeaderCell>@L["Device:Name"]</TableHeaderCell>
+                    <TableHeaderCell>@L["Device:Brand"]</TableHeaderCell>
+                    <TableHeaderCell>RTSP</TableHeaderCell>
+                    <TableHeaderCell>@L["Device:BuiltIn"]</TableHeaderCell>
+                    <TableHeaderCell>@L["Actions"]</TableHeaderCell>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                @foreach (var device in DeviceList)
+                {
+                    <TableRow>
+                        <TableRowCell>@device.Name</TableRowCell>
+                        <TableRowCell>@device.Brand</TableRowCell>
+                        <TableRowCell><code>@device.RtspUrl</code></TableRowCell>
+                        <TableRowCell>
+                            @if (device.IsBuiltIn)
+                            {
+                                <Badge Color="Color.Secondary">@L["Yes"]</Badge>
+                            }
+                        </TableRowCell>
+                        <TableRowCell>
+                            @if (HasEditPermission)
+                            {
+                                <Button Color="Color.Warning" Size="Size.Small" Clicked="@(() => OpenEditModal(device))">
+                                    @L["Edit"]
+                                </Button>
+                            }
+                            @if (HasDeletePermission && !device.IsBuiltIn)
+                            {
+                                <Button Color="Color.Danger" Size="Size.Small" Clicked="@(() => DeleteDeviceAsync(device))">
+                                    @L["Delete"]
+                                </Button>
+                            }
+                        </TableRowCell>
+                    </TableRow>
+                }
+            </TableBody>
+        </Table>
+    </CardBody>
+</Card>
+
+<Modal @ref="EditModal">
+    <ModalContent Centered Size="ModalSize.Large">
+        <ModalHeader>
+            <ModalTitle>@(EditingDeviceId.HasValue ? L["Edit"] : L["Devices:New"])</ModalTitle>
+            <CloseButton Clicked="CloseEditModal" />
+        </ModalHeader>
+        <ModalBody>
+            <Field>
+                <FieldLabel>@L["Device:Name"]</FieldLabel>
+                <TextInput @bind-Value="EditingDevice.Name" />
+            </Field>
+            <Field>
+                <FieldLabel>@L["Device:Brand"]</FieldLabel>
+                <TextInput @bind-Value="EditingDevice.Brand" />
+            </Field>
+            <Field>
+                <FieldLabel>@L["Monitoring:WifiInfo"]</FieldLabel>
+                <MemoInput @bind-Value="EditingDevice.WifiInfo" Rows="2" />
+            </Field>
+            <Field>
+                <FieldLabel>RTSP</FieldLabel>
+                <TextInput @bind-Value="EditingDevice.RtspUrl" />
+            </Field>
+        </ModalBody>
+        <ModalFooter>
+            <Button Color="Color.Secondary" Clicked="CloseEditModal">@L["Cancel"]</Button>
+            <Button Color="Color.Primary" Clicked="SaveDeviceAsync">@L["Save"]</Button>
+        </ModalFooter>
+    </ModalContent>
+</Modal>
+
+@code {
+    private List<RobotDeviceDto> DeviceList { get; set; } = [];
+    private Modal EditModal { get; set; } = default!;
+    private CreateUpdateRobotDeviceDto EditingDevice { get; set; } = new();
+    private Guid? EditingDeviceId { get; set; }
+
+    private bool HasCreatePermission { get; set; }
+    private bool HasEditPermission { get; set; }
+    private bool HasDeletePermission { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        HasCreatePermission = await AuthorizationService.IsGrantedAsync(RobotDogPermissions.Devices.Create);
+        HasEditPermission = await AuthorizationService.IsGrantedAsync(RobotDogPermissions.Devices.Edit);
+        HasDeletePermission = await AuthorizationService.IsGrantedAsync(RobotDogPermissions.Devices.Delete);
+        await LoadDevicesAsync();
+    }
+
+    private async Task LoadDevicesAsync()
+    {
+        var result = await DeviceAppService.GetListAsync(new GetRobotDeviceListInput { MaxResultCount = 100 });
+        DeviceList = result.Items.ToList();
+    }
+
+    private void OpenCreateModal()
+    {
+        EditingDeviceId = null;
+        EditingDevice = new CreateUpdateRobotDeviceDto
+        {
+            RtspUrl = "rtsp://192.168.x.x:8554/test"
+        };
+        EditModal.Show();
+    }
+
+    private void OpenEditModal(RobotDeviceDto device)
+    {
+        EditingDeviceId = device.Id;
+        EditingDevice = new CreateUpdateRobotDeviceDto
+        {
+            Name = device.Name,
+            Brand = device.Brand,
+            WifiInfo = device.WifiInfo,
+            RtspUrl = device.RtspUrl
+        };
+        EditModal.Show();
+    }
+
+    private async Task SaveDeviceAsync()
+    {
+        if (string.IsNullOrWhiteSpace(EditingDevice.Name) || string.IsNullOrWhiteSpace(EditingDevice.RtspUrl))
+        {
+            await Message.Warn("请填写设备名称和 RTSP 地址");
+            return;
+        }
+
+        if (EditingDeviceId.HasValue)
+        {
+            await DeviceAppService.UpdateAsync(EditingDeviceId.Value, EditingDevice);
+        }
+        else
+        {
+            await DeviceAppService.CreateAsync(EditingDevice);
+        }
+
+        await EditModal.Hide();
+        await LoadDevicesAsync();
+    }
+
+    private async Task DeleteDeviceAsync(RobotDeviceDto device)
+    {
+        if (await Message.Confirm(L["Devices:DeleteConfirm", device.Name]))
+        {
+            await DeviceAppService.DeleteAsync(device.Id);
+            await LoadDevicesAsync();
+        }
+    }
+
+    private Task CloseEditModal() => EditModal.Hide();
+}
